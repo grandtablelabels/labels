@@ -146,13 +146,13 @@ const SB_KEY="sb_publishable_BOtckeRZQjJeJ2ug459dMA_yVyamZTZ";
 const SB_UPD="https://gwzplzmqeilkmtmbeznj.supabase.co/rest/v1/rpc/update_shared_label";
 let PENDING=null;
 const SB_RPC="https://gwzplzmqeilkmtmbeznj.supabase.co/rest/v1/rpc/remove_shared_label";
-let SHARED=[];
+let SHARED=[],SHARED_OK=false,LOADED=null;
 async function loadShared(){
  try{
   const r=await fetch(SB_URL+"?select=name,ingredients,code,shelf_life_days&order=name",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});
   if(!r.ok)throw 0;
-  SHARED=(await r.json()).map(x=>({name:x.name,ingredients:x.ingredients,code:x.code,days:x.shelf_life_days}));
- }catch(e){SHARED=[]}
+  SHARED_OK=true;SHARED=(await r.json()).map(x=>({name:x.name,ingredients:x.ingredients,code:x.code,days:x.shelf_life_days}));
+ }catch(e){SHARED=[];SHARED_OK=false}
 }
 async function saveShared(p){
  const row={name:p.name,ingredients:p.ingredients,code:p.code,shelf_life_days:p.days||null};
@@ -176,14 +176,22 @@ function applyLabel(p){$("in-name").value=p.name||"";$("in-ing").value=p.ingredi
 const ps=$("in-preset");
 function renderPresets(sel){
  const s=loadSaved();
- const seen=new Set(PRESETS.map(p=>p.name.toLowerCase()));
+ const base=SHARED_OK?[]:PRESETS;
+ const seen=new Set(base.map(p=>p.name.toLowerCase()));
  const keep=p=>{const k=(p.name||"").toLowerCase();if(seen.has(k))return false;seen.add(k);return true};
- ps.innerHTML=PRESETS.map((p,i)=>`<option value="b${i}">${p.name}</option>`).join("")
+ ps.innerHTML=base.map((p,i)=>`<option value="b${i}">${p.name}</option>`).join("")
   +SHARED.map((p,i)=>keep(p)?`<option value="h${i}">${p.name}</option>`:"").join("")
   +s.map((p,i)=>keep(p)?`<option value="s${i}">${p.name}</option>`:"").join("")
   +'<option value="custom">Custom (type your own)</option>';
  if(sel!=null)ps.value=sel;
  $("btn-remove").hidden=String(ps.value)==="custom";
+}
+function pickDefault(){
+ renderPresets(null);
+ let i=SHARED.findIndex(x=>x.name.toLowerCase()==="cooked brown rice");if(i<0&&SHARED.length)i=0;
+ if(SHARED_OK&&i>=0){renderPresets("h"+i);LOADED=SHARED[i].name;applyLabel(SHARED[i])}
+ else if(!SHARED_OK){renderPresets("b0");LOADED=null;applyLabel(PRESETS[0])}
+ else{renderPresets("custom");LOADED=null}
 }
 function rmsg(t){const e=$("remove-msg");e.textContent=t;e.hidden=!t}
 function toast(t){const el=$("toast");el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>el.textContent="",2500)}
@@ -195,19 +203,20 @@ $("btn-save").addEventListener("click",async()=>{
  if(!name){toast("Type an item name first");return}
  const sd=parseInt($("in-shelf").value,10);
  const p={name,ingredients:$("in-ing").value,code:$("in-code").value,days:Number.isFinite(sd)&&sd>0?sd:null};
- const bi=PRESETS.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
- if(bi>=0){renderPresets("b"+bi);applyLabel(PRESETS[bi]);toast("Already a built-in label: "+name);return}
- const have=SHARED.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
- if(have>=0){
-  const c=SHARED[have];
-  if(c.ingredients===p.ingredients&&c.code===p.code&&(c.days||null)===p.days){toast("Already saved: "+name);return}
+ const lo=LOADED?SHARED.findIndex(x=>x.name.toLowerCase()===LOADED.toLowerCase()):-1;
+ const same=SHARED.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
+ const target=lo>=0?lo:same;
+ if(target>=0){
+  const c=SHARED[target];
+  if(same>=0&&same!==target){toast("Another saved label already uses that name");return}
+  if(c.name===p.name&&c.ingredients===p.ingredients&&c.code===p.code&&(c.days||null)===p.days){toast("Already saved: "+name);return}
   PENDING={name:c.name,p};
-  $("remove-panel").hidden=false;rmsg("This label is already on the shared list. Type the code and press Confirm to update it with your changes.");$("remove-code").focus();return}
+  $("remove-panel").hidden=false;rmsg("This changes a label on the shared list. Type the code and press Confirm to save your changes.");$("remove-code").focus();return}
  try{
   await saveShared(p);
   await loadShared();
   const i=SHARED.findIndex(x=>x.name===name);
-  renderPresets(i>=0?"h"+i:"b0");
+  renderPresets(i>=0?"h"+i:"custom");LOADED=i>=0?name:null;
   toast("Saved to the shared list: "+name);
  }catch(e){
   const s=loadSaved().filter(x=>x.name!==name);
@@ -237,9 +246,9 @@ $("btn-remove-confirm").addEventListener("click",async()=>{
  if(PENDING){
   const q=PENDING;
   try{
-   const r=await fetch(SB_UPD,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({label_name:q.name,new_ingredients:q.p.ingredients,new_code:q.p.code,new_days:q.p.days,secret:$("remove-code").value.trim()})});
+   const r=await fetch(SB_UPD,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({label_name:q.name,new_name:q.p.name,new_ingredients:q.p.ingredients,new_code:q.p.code,new_days:q.p.days,secret:$("remove-code").value.trim()})});
    const ok=await r.json();
-   if(ok===true){PENDING=null;$("remove-panel").hidden=true;rmsg("");await loadShared();const i=SHARED.findIndex(x=>x.name.toLowerCase()===q.name.toLowerCase());renderPresets(i>=0?"h"+i:"b0");toast("Updated on the shared list: "+q.name)}
+   if(ok===true){PENDING=null;$("remove-panel").hidden=true;rmsg("");await loadShared();const i=SHARED.findIndex(x=>x.name.toLowerCase()===q.p.name.toLowerCase());renderPresets(i>=0?"h"+i:"custom");LOADED=i>=0?q.p.name:null;toast("Saved to the shared list: "+q.p.name)}
    else rmsg("Wrong code. Nothing was changed. Try again.");
   }catch(e){rmsg("Could not reach the shared list. Check the connection and try again.")}
   $("remove-code").value="";return;
@@ -249,7 +258,7 @@ $("btn-remove-confirm").addEventListener("click",async()=>{
  try{
   const r=await fetch(SB_RPC,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({label_name:p.name,secret:$("remove-code").value.trim()})});
   const ok=await r.json();
-  if(ok===true){$("remove-panel").hidden=true;await loadShared();renderPresets("b0");applyLabel(PRESETS[0]);rmsg("");toast("Removed from the shared list: "+p.name)}
+  if(ok===true){$("remove-panel").hidden=true;await loadShared();pickDefault();rmsg("");toast("Removed from the shared list: "+p.name)}
   else rmsg("Wrong code. Nothing was removed. Try again.");
  }catch(e){rmsg("Could not reach the shared list. Check the connection and try again.")}
  $("remove-code").value="";
@@ -257,6 +266,7 @@ $("btn-remove-confirm").addEventListener("click",async()=>{
 ps.addEventListener("change",()=>{
  const v=ps.value;
  $("remove-panel").hidden=true;rmsg("");PENDING=null;
+ LOADED=String(v).startsWith("h")?SHARED[+String(v).slice(1)].name:null;
  $("btn-remove").hidden=String(v)==="custom";
  if(v==="custom")return;
  if(String(v).startsWith("b"))applyLabel(PRESETS[+v.slice(1)]);
@@ -272,6 +282,7 @@ ps.addEventListener("change",()=>{
 }));
 renderPresets("b0");
 applyLabel(PRESETS[0]);
+let HASHED=false;
 if(location.hash.length>2){
  try{
   const b=location.hash.slice(1).replace(/-/g,"+").replace(/_/g,"/");
@@ -283,9 +294,10 @@ if(location.hash.length>2){
    toast("Added from shared link: "+p.name);
   }
  }catch(e){}
+HASHED=true;
  history.replaceState(null,"",location.pathname);
 }
-loadShared().then(()=>renderPresets(ps.value));
+loadShared().then(()=>{if(HASHED)renderPresets(ps.value);else pickDefault()});
 upd();
 </script>
 </body></html>
