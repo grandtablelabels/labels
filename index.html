@@ -18,6 +18,11 @@ label.f{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
 .f+input,.f+select,.f+textarea{width:100%;font:inherit;font-size:17px;padding:10px 12px;border:2px solid #888;border-radius:8px;background:#fafafa}
 .locked{font-size:13px;color:#666;margin-top:16px;line-height:1.4}
 button.print{width:100%;margin-top:18px;padding:14px;font-size:19px;font-weight:700;background:#111;color:#fff;border:0;border-radius:10px;cursor:pointer}
+.btnrow{display:flex;gap:8px;margin-top:10px}
+button.mini{flex:1;padding:10px;font:inherit;font-size:15px;background:#fff;border:2px solid #888;border-radius:8px;cursor:pointer}
+button.mini.linklike{flex:none;border:0;background:none;color:#666;font-size:13px;text-decoration:underline;margin-top:8px;padding:2px}
+.save-note{font-size:12.5px;color:#666;margin-top:10px;line-height:1.4}
+#toast{font-size:13.5px;color:#1a7a34;font-weight:700;margin-top:8px;min-height:18px}
 .setup{grid-column:1/-1}
 .setup ol{margin:8px 0 0 18px;padding:0;line-height:1.55}
 .setup .warn{margin-top:12px;font-size:14px;color:#444}
@@ -41,13 +46,13 @@ button.print{width:100%;margin-top:18px;padding:14px;font-size:19px;font-weight:
 #l-code{left:2.03in;width:0.4in;top:1.42in}
 @page{size:3in 3in;margin:0}
 @media print{
-  html,body{margin:0;padding:0;width:3in;height:3in;overflow:hidden;background:#fff}
+  html,body{margin:0;padding:0;width:3in;height:3in;overflow:hidden;background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   header.top,nav.tabs,.controls,.setup,.cap,.no-print{display:none!important}
   main{display:block;padding:0;margin:0;max-width:none}
   .preview-wrap,.preview-box{display:block;margin:0;padding:0;width:3in;height:3in}
   .preview-scale{transform:none!important;border-radius:0;overflow:visible;width:3in;height:3in}
   .preview-scale::after{display:none}
-  .label{position:fixed;left:0;top:0}
+  .label{position:absolute;left:0;top:0;width:3in;height:3in}
 }
 
 </style></head>
@@ -92,9 +97,10 @@ button.print{width:100%;margin-top:18px;padding:14px;font-size:19px;font-weight:
   <ol>
    <li>Load the 3 in round labels. Calibrate the printer so it finds the gap between labels.</li>
    <li>In Windows: Settings, Printers &amp; scanners, your Zebra printer, Printing preferences, Page Setup. Width 3 in, Height 3 in, media type "labels with gaps", rotation 0. Apply.</li>
-   <li>Press Print label. In the print window choose the Zebra printer and the 3 x 3 in paper size.</li>
+   <li>Press Print label. In the print window set Destination to your Zebra printer (not "Save as PDF") and Paper size to 3 x 3 in.</li>
    <li>Scale 100% (not "Fit"). Margins: none. Headers and footers: off.</li>
    <li>Print one label first. Check it against a real label before printing a batch.</li>
+   <li>Printing from a phone shows a full-page preview. That is normal on a phone. Print labels from a computer with the Zebra.</li>
   </ol>
   <div class="warn">This page cannot set the printer for you. If a label comes out small or cut off, the driver size or the print window settings do not match. Very small text (the "Made with meat equipment", Expiration and code lines are 3.4 pt) may print poorly on a thermal printer.</div>
  </section>
@@ -120,6 +126,7 @@ const PRESETS=[
 </script>
 <script>
 const $=id=>document.getElementById(id);
+const LS="gt-saved-labels";
 function fmt(v){if(!v)return"";const [y,m,d]=v.split("-");return `${m}/${d}/${y.slice(2)}`}
 function fit(){const el=$("l-name");let s=17;el.style.fontSize=s+"pt";
  while(el.scrollWidth>el.clientWidth&&s>9){s-=0.5;el.style.fontSize=s+"pt"}}
@@ -130,12 +137,68 @@ function upd(){
  $("l-code").textContent=$("in-code").value;
  fit();
 }
+function loadSaved(){try{return JSON.parse(localStorage.getItem(LS))||[]}catch(e){return[]}}
+function storeSaved(a){localStorage.setItem(LS,JSON.stringify(a))}
+function applyLabel(p){$("in-name").value=p.name||"";$("in-ing").value=p.ingredients||"";if(p.code)$("in-code").value=p.code;$("in-date").value="";upd()}
+const ps=$("in-preset");
+function renderPresets(sel){
+ const s=loadSaved();
+ ps.innerHTML=PRESETS.map((p,i)=>`<option value="b${i}">${p.name}</option>`).join("")
+  +s.map((p,i)=>`<option value="s${i}">${p.name}</option>`).join("")
+  +'<option value="custom">Custom (type your own)</option>';
+ if(sel!=null)ps.value=sel;
+ $("btn-remove").hidden=!String(ps.value).startsWith("s");
+}
+function toast(t){const el=$("toast");el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>el.textContent="",2500)}
 ["in-name","in-ing","in-date","in-code"].forEach(i=>{$(i).addEventListener("input",upd);$(i).addEventListener("change",upd)});
 $("btn-print").addEventListener("click",()=>window.print());
-const ps=$("in-preset");
-ps.innerHTML=PRESETS.map((p,i)=>`<option value="${i}">${p.name}</option>`).join("")+'<option value="custom">Custom (type your own)</option>';
-ps.addEventListener("change",()=>{if(ps.value==="custom")return;const p=PRESETS[+ps.value];$("in-name").value=p.name;$("in-ing").value=p.ingredients;$("in-date").value="";upd();});
-["in-name","in-ing"].forEach(i=>$(i).addEventListener("input",()=>{const p=PRESETS[+ps.value];if(!p||p.name!==$("in-name").value||p.ingredients!==$("in-ing").value)ps.value="custom"}));
+$("btn-save").addEventListener("click",()=>{
+ const name=$("in-name").value.trim();
+ if(!name){toast("Type an item name first");return}
+ const s=loadSaved().filter(p=>p.name!==name);
+ s.push({name,ingredients:$("in-ing").value,code:$("in-code").value});
+ storeSaved(s);renderPresets("s"+(s.length-1));
+ toast("Saved on this device: "+name);
+});
+$("btn-share").addEventListener("click",async()=>{
+ const p={name:$("in-name").value,ingredients:$("in-ing").value,code:$("in-code").value};
+ const b=btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+ const u=location.origin+location.pathname+"#"+b;
+ try{await navigator.clipboard.writeText(u);toast("Share link copied")}
+ catch(e){prompt("Copy this link:",u)}
+});
+$("btn-remove").addEventListener("click",()=>{
+ const v=ps.value;if(!String(v).startsWith("s"))return;
+ const s=loadSaved();s.splice(+v.slice(1),1);storeSaved(s);
+ renderPresets("custom");toast("Removed");
+});
+ps.addEventListener("change",()=>{
+ const v=ps.value;
+ $("btn-remove").hidden=!String(v).startsWith("s");
+ if(v==="custom")return;
+ if(String(v).startsWith("b"))applyLabel(PRESETS[+v.slice(1)]);
+ else applyLabel(loadSaved()[+v.slice(1)]);
+});
+["in-name","in-ing"].forEach(i=>$(i).addEventListener("input",()=>{
+ const v=ps.value;let cur=null;
+ if(String(v).startsWith("b"))cur=PRESETS[+v.slice(1)];
+ else if(String(v).startsWith("s"))cur=loadSaved()[+v.slice(1)];
+ if(!cur||cur.name!==$("in-name").value||cur.ingredients!==$("in-ing").value){ps.value="custom";$("btn-remove").hidden=true}
+}));
+renderPresets("b0");
+if(location.hash.length>2){
+ try{
+  const b=location.hash.slice(1).replace(/-/g,"+").replace(/_/g,"/");
+  const p=JSON.parse(decodeURIComponent(escape(atob(b))));
+  if(p&&p.name){
+   const s=loadSaved().filter(x=>x.name!==p.name);
+   s.push({name:p.name,ingredients:p.ingredients||"",code:p.code||"ATR"});
+   storeSaved(s);renderPresets("s"+(s.length-1));applyLabel(p);
+   toast("Added from shared link: "+p.name);
+  }
+ }catch(e){}
+ history.replaceState(null,"",location.pathname);
+}
 upd();
 </script>
 </body></html>
