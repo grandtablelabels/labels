@@ -68,6 +68,8 @@ button.mini.linklike{flex:none;border:0;background:none;color:#666;font-size:13p
   <input id="in-name" type="text" value="Brown Rice" autocomplete="off">
   <label class="f" for="in-ing">Ingredients</label>
   <input id="in-ing" type="text" value="Brown rice, canola oil, salt." autocomplete="off">
+  <label class="f" for="in-shelf">Shelf life (days)</label>
+  <input id="in-shelf" type="number" min="1" max="365" inputmode="numeric" placeholder="Optional">
   <label class="f" for="in-date">Expiration date</label>
   <input id="in-date" type="date">
   <label class="f" for="in-code">Location code</label>
@@ -126,8 +128,8 @@ const LABELS=[
 <script>
 // Saved labels. To add one, copy a line and change the text. Date and location are chosen on the page.
 const PRESETS=[
-  {name:"Brown Rice",ingredients:"Brown rice, canola oil, salt."},
-  {name:"Cooked Brown Rice",ingredients:"Brown rice, canola oil, salt."},
+  {name:"Brown Rice",ingredients:"Brown rice, canola oil, salt.",days:5},
+  {name:"Cooked Brown Rice",ingredients:"Brown rice, canola oil, salt.",days:5},
 ];
 
 </script>
@@ -139,13 +141,14 @@ const SB_KEY="sb_publishable_BOtckeRZQjJeJ2ug459dMA_yVyamZTZ";
 let SHARED=[];
 async function loadShared(){
  try{
-  const r=await fetch(SB_URL+"?select=name,ingredients,code&order=name",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});
+  const r=await fetch(SB_URL+"?select=name,ingredients,code,shelf_life_days&order=name",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});
   if(!r.ok)throw 0;
-  SHARED=await r.json();
+  SHARED=(await r.json()).map(x=>({name:x.name,ingredients:x.ingredients,code:x.code,days:x.shelf_life_days}));
  }catch(e){SHARED=[]}
 }
 async function saveShared(p){
- const r=await fetch(SB_URL,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(p)});
+ const row={name:p.name,ingredients:p.ingredients,code:p.code,shelf_life_days:p.days||null};
+ const r=await fetch(SB_URL,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(row)});
  if(!r.ok)throw new Error("save failed");
 }
 function fmt(v){if(!v)return"";const [y,m,d]=v.split("-");return `${m}/${d}/${y.slice(2)}`}
@@ -160,7 +163,8 @@ function upd(){
 }
 function loadSaved(){try{return JSON.parse(localStorage.getItem(LS))||[]}catch(e){return[]}}
 function storeSaved(a){localStorage.setItem(LS,JSON.stringify(a))}
-function applyLabel(p){$("in-name").value=p.name||"";$("in-ing").value=p.ingredients||"";if(p.code)$("in-code").value=p.code;$("in-date").value="";upd()}
+function plusDays(n){const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function applyLabel(p){$("in-name").value=p.name||"";$("in-ing").value=p.ingredients||"";if(p.code)$("in-code").value=p.code;const n=parseInt(p.days,10);$("in-shelf").value=Number.isFinite(n)&&n>0?n:"";$("in-date").value=Number.isFinite(n)&&n>0?plusDays(n):"";upd()}
 const ps=$("in-preset");
 function renderPresets(sel){
  const s=loadSaved();
@@ -173,11 +177,13 @@ function renderPresets(sel){
 }
 function toast(t){const el=$("toast");el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>el.textContent="",2500)}
 ["in-name","in-ing","in-date","in-code"].forEach(i=>{$(i).addEventListener("input",upd);$(i).addEventListener("change",upd)});
+$("in-shelf").addEventListener("input",()=>{const n=parseInt($("in-shelf").value,10);if(Number.isFinite(n)&&n>0)$("in-date").value=plusDays(n);upd()});
 $("btn-print").addEventListener("click",()=>window.print());
 $("btn-save").addEventListener("click",async()=>{
  const name=$("in-name").value.trim();
  if(!name){toast("Type an item name first");return}
- const p={name,ingredients:$("in-ing").value,code:$("in-code").value};
+ const sd=parseInt($("in-shelf").value,10);
+ const p={name,ingredients:$("in-ing").value,code:$("in-code").value,days:Number.isFinite(sd)&&sd>0?sd:null};
  const have=SHARED.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
  if(have>=0){renderPresets("h"+have);applyLabel(SHARED[have]);toast("Already on the shared list: "+name);return}
  try{
@@ -193,7 +199,8 @@ $("btn-save").addEventListener("click",async()=>{
  }
 });
 $("btn-share").addEventListener("click",async()=>{
- const p={name:$("in-name").value,ingredients:$("in-ing").value,code:$("in-code").value};
+ const bd=parseInt($("in-shelf").value,10);
+ const p={name:$("in-name").value,ingredients:$("in-ing").value,code:$("in-code").value,days:Number.isFinite(bd)&&bd>0?bd:null};
  const b=btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
  const u=location.origin+location.pathname+"#"+b;
  try{await navigator.clipboard.writeText(u);toast("Share link copied")}
@@ -212,21 +219,22 @@ ps.addEventListener("change",()=>{
  else if(String(v).startsWith("h"))applyLabel(SHARED[+v.slice(1)]);
  else applyLabel(loadSaved()[+v.slice(1)]);
 });
-["in-name","in-ing"].forEach(i=>$(i).addEventListener("input",()=>{
+["in-name","in-ing","in-shelf"].forEach(i=>$(i).addEventListener("input",()=>{
  const v=ps.value;let cur=null;
  if(String(v).startsWith("b"))cur=PRESETS[+v.slice(1)];
  else if(String(v).startsWith("h"))cur=SHARED[+v.slice(1)];
  else if(String(v).startsWith("s"))cur=loadSaved()[+v.slice(1)];
- if(!cur||cur.name!==$("in-name").value||cur.ingredients!==$("in-ing").value){ps.value="custom";$("btn-remove").hidden=true}
+ if(!cur||cur.name!==$("in-name").value||cur.ingredients!==$("in-ing").value||String(cur.days||"")!==$("in-shelf").value){ps.value="custom";$("btn-remove").hidden=true}
 }));
 renderPresets("b0");
+applyLabel(PRESETS[0]);
 if(location.hash.length>2){
  try{
   const b=location.hash.slice(1).replace(/-/g,"+").replace(/_/g,"/");
   const p=JSON.parse(decodeURIComponent(escape(atob(b))));
   if(p&&p.name){
    const s=loadSaved().filter(x=>x.name!==p.name);
-   s.push({name:p.name,ingredients:p.ingredients||"",code:p.code||"ATR"});
+   s.push({name:p.name,ingredients:p.ingredients||"",code:p.code||"ATR",days:p.days||null});
    storeSaved(s);renderPresets("s"+(s.length-1));applyLabel(p);
    toast("Added from shared link: "+p.name);
   }
