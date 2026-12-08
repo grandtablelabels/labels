@@ -134,7 +134,6 @@ const LABELS=[
 <script>
 // Saved labels. To add one, copy a line and change the text. Date and location are chosen on the page.
 const PRESETS=[
-  {name:"Brown Rice",ingredients:"Brown rice, canola oil, salt.",days:5},
   {name:"Cooked Brown Rice",ingredients:"Brown rice, canola oil, salt.",days:5},
 ];
 
@@ -221,7 +220,7 @@ $("btn-share").addEventListener("click",async()=>{
 $("btn-remove").addEventListener("click",()=>{
  const v=String(ps.value);
  rmsg("");
- if(v.startsWith("b")){rmsg("Built-in labels (Brown Rice, Cooked Brown Rice) cannot be removed. Only labels someone saved can be removed.");return}
+ if(v.startsWith("b")){rmsg("The built-in label (Cooked Brown Rice) cannot be removed. Only labels someone saved can be removed.");return}
  if(v.startsWith("s")){
   const s=loadSaved();s.splice(+v.slice(1),1);storeSaved(s);
   renderPresets("custom");toast("Removed");return;
