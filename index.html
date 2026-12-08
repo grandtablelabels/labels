@@ -76,6 +76,13 @@ button.mini.linklike{flex:none;border:0;background:none;color:#666;font-size:13p
   </select>
   <div class="locked">Fixed and locked: logo, Grand Table, Tarnopol mark, "Made with meat equipment", address.</div>
   <button class="print" type="button" id="btn-print">Print label</button>
+  <div class="btnrow no-print">
+   <button type="button" class="mini" id="btn-save">Save this label</button>
+   <button type="button" class="mini" id="btn-share">Copy share link</button>
+  </div>
+  <button type="button" class="mini linklike no-print" id="btn-remove" hidden>Remove this saved label</button>
+  <div class="save-note no-print">Labels you save stay in the Saved labels list on this device. Send the share link to put the same label on another device.</div>
+  <div id="toast" role="status"></div>
  </section>
  <section class="preview-wrap">
   <div class="preview-box"><div class="preview-scale print-root" id="print-root">
