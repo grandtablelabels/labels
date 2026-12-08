@@ -81,7 +81,7 @@ button.mini.linklike{flex:none;border:0;background:none;color:#666;font-size:13p
    <button type="button" class="mini" id="btn-share">Copy share link</button>
   </div>
   <button type="button" class="mini linklike no-print" id="btn-remove" hidden>Remove this saved label</button>
-  <div class="save-note no-print">Labels you save stay in the Saved labels list on this device. Send the share link to put the same label on another device.</div>
+  <div class="save-note no-print">Save this label adds it to the shared list for everyone using this page. If the shared list is unavailable it stays on this device instead. The share link copies one label to another device.</div>
   <div id="toast" role="status"></div>
  </section>
  <section class="preview-wrap">
@@ -134,6 +134,20 @@ const PRESETS=[
 <script>
 const $=id=>document.getElementById(id);
 const LS="gt-saved-labels";
+const SB_URL="https://gwzplzmqeilkmtmbeznj.supabase.co/rest/v1/saved_labels";
+const SB_KEY="sb_publishable_BOtckeRZQjJeJ2ug459dMA_yVyamZTZ";
+let SHARED=[];
+async function loadShared(){
+ try{
+  const r=await fetch(SB_URL+"?select=name,ingredients,code&order=name",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});
+  if(!r.ok)throw 0;
+  SHARED=await r.json();
+ }catch(e){SHARED=[]}
+}
+async function saveShared(p){
+ const r=await fetch(SB_URL,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(p)});
+ if(!r.ok)throw new Error("save failed");
+}
 function fmt(v){if(!v)return"";const [y,m,d]=v.split("-");return `${m}/${d}/${y.slice(2)}`}
 function fit(){const el=$("l-name");let s=17;el.style.fontSize=s+"pt";
  while(el.scrollWidth>el.clientWidth&&s>9){s-=0.5;el.style.fontSize=s+"pt"}}
@@ -151,6 +165,7 @@ const ps=$("in-preset");
 function renderPresets(sel){
  const s=loadSaved();
  ps.innerHTML=PRESETS.map((p,i)=>`<option value="b${i}">${p.name}</option>`).join("")
+  +SHARED.map((p,i)=>`<option value="h${i}">${p.name}</option>`).join("")
   +s.map((p,i)=>`<option value="s${i}">${p.name}</option>`).join("")
   +'<option value="custom">Custom (type your own)</option>';
  if(sel!=null)ps.value=sel;
@@ -159,13 +174,23 @@ function renderPresets(sel){
 function toast(t){const el=$("toast");el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>el.textContent="",2500)}
 ["in-name","in-ing","in-date","in-code"].forEach(i=>{$(i).addEventListener("input",upd);$(i).addEventListener("change",upd)});
 $("btn-print").addEventListener("click",()=>window.print());
-$("btn-save").addEventListener("click",()=>{
+$("btn-save").addEventListener("click",async()=>{
  const name=$("in-name").value.trim();
  if(!name){toast("Type an item name first");return}
- const s=loadSaved().filter(p=>p.name!==name);
- s.push({name,ingredients:$("in-ing").value,code:$("in-code").value});
- storeSaved(s);renderPresets("s"+(s.length-1));
- toast("Saved on this device: "+name);
+ const p={name,ingredients:$("in-ing").value,code:$("in-code").value};
+ const have=SHARED.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
+ if(have>=0){renderPresets("h"+have);applyLabel(SHARED[have]);toast("Already on the shared list: "+name);return}
+ try{
+  await saveShared(p);
+  await loadShared();
+  const i=SHARED.findIndex(x=>x.name===name);
+  renderPresets(i>=0?"h"+i:"b0");
+  toast("Saved to the shared list: "+name);
+ }catch(e){
+  const s=loadSaved().filter(x=>x.name!==name);
+  s.push(p);storeSaved(s);renderPresets("s"+(s.length-1));
+  toast("Shared list unavailable, saved on this device: "+name);
+ }
 });
 $("btn-share").addEventListener("click",async()=>{
  const p={name:$("in-name").value,ingredients:$("in-ing").value,code:$("in-code").value};
@@ -184,11 +209,13 @@ ps.addEventListener("change",()=>{
  $("btn-remove").hidden=!String(v).startsWith("s");
  if(v==="custom")return;
  if(String(v).startsWith("b"))applyLabel(PRESETS[+v.slice(1)]);
+ else if(String(v).startsWith("h"))applyLabel(SHARED[+v.slice(1)]);
  else applyLabel(loadSaved()[+v.slice(1)]);
 });
 ["in-name","in-ing"].forEach(i=>$(i).addEventListener("input",()=>{
  const v=ps.value;let cur=null;
  if(String(v).startsWith("b"))cur=PRESETS[+v.slice(1)];
+ else if(String(v).startsWith("h"))cur=SHARED[+v.slice(1)];
  else if(String(v).startsWith("s"))cur=loadSaved()[+v.slice(1)];
  if(!cur||cur.name!==$("in-name").value||cur.ingredients!==$("in-ing").value){ps.value="custom";$("btn-remove").hidden=true}
 }));
@@ -206,6 +233,7 @@ if(location.hash.length>2){
  }catch(e){}
  history.replaceState(null,"",location.pathname);
 }
+loadShared().then(()=>renderPresets(ps.value));
 upd();
 </script>
 </body></html>
