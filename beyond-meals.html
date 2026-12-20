@@ -10,6 +10,7 @@
 <h1 id="editor-title">Beyond Meals label</h1>
 <label class="f" for="bm-presets">Saved labels</label><select id="bm-presets"></select>
 <div class="buttons"><button id="bm-new" type="button">New label</button></div>
+<p id="bm-reference-note" class="micro" hidden>Approved design reference. Choose New label to enter another product. Printing is off.</p>
 <form id="bm-form">
 <label class="f" for="bm-name">Item name</label><input id="bm-name" required maxlength="100" autocomplete="off">
 <label class="f" for="bm-ingredients">Ingredients</label><textarea id="bm-ingredients" rows="3" maxlength="300"></textarea>
@@ -25,7 +26,8 @@
 <p id="bm-status" role="status"></p></section>
 <section class="proof-area" aria-labelledby="preview-title"><div class="proof-head"><h2 id="preview-title">Round label preview</h2><span>PREVIEW ONLY · NOT FOR PRINT</span></div>
 <p class="micro">Certification marks are optional and limited to the approved product in this preview.</p>
-<div class="sticker" aria-label="Beyond Meals label artwork">
+<img id="bm-reference-art" src="beyond-rice-balls-review.png" alt="Approved Pulled Beef Pastrami Rice Balls label: Rice, beef, oil, spices, and salt. Container size: 32 oz. Two kosher seals. Made with Solomon’s meat." hidden>
+<div id="bm-custom-art" class="sticker" aria-label="Beyond Meals label artwork">
 <img class="bm-logo" src="beyond-logo.png" alt="Beyond Meals">
 <p class="bm-name" id="art-name"></p><p class="bm-ingredient-heading" id="art-heading">INGREDIENTS</p><p class="bm-ingredients" id="art-ingredients"></p><p class="bm-size" id="art-size"></p>
 <img class="bm-seals" id="art-seals" src="beyond-reference-seals.png" alt="The two approved kosher certification marks" hidden>

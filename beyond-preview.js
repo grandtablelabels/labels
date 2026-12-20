@@ -14,7 +14,7 @@
  function values(){return Object.fromEntries(fields.map(f=>[f,isCheck(f)?control(f).checked:control(f).value.trim()]));}
  function options(){
   const list=get('bm-presets');
-  list.replaceChildren(...drafts.map(x=>new Option(x.name+' (local draft)',x.id)),new Option('Custom (type your own)','custom'));
+  list.replaceChildren(new Option('Pulled Beef Pastrami Rice Balls','reference'),...drafts.map(x=>new Option(x.name+' (local draft)',x.id)),new Option('Custom (type your own)','custom'));
   list.value=selected;
  }
  function fit(id,limit,min){
@@ -24,6 +24,7 @@
   return el.scrollHeight<=max||el.hidden;
  }
  function preview(){
+  if(selected==='reference'){get('art-fit').textContent='';return;}
   const eligible=sealEligible(control('name').value);
   control('seals').disabled=!eligible;
   if(!eligible)control('seals').checked=false;
@@ -39,6 +40,9 @@
  }
  function apply(id){
   selected=id; options();
+  const reference=id==='reference';
+  get('bm-reference-art').hidden=!reference; get('bm-custom-art').hidden=reference;
+  get('bm-reference-note').hidden=!reference; get('bm-form').hidden=reference;
   const row=drafts.find(x=>x.id===id)||blank;
   for(const f of fields){if(isCheck(f))control(f).checked=row[f]===true;else control(f).value=typeof row[f]==='string'?row[f]:'';}
   preview();snapshot=normalized(values());
@@ -49,7 +53,7 @@
  get('bm-new').addEventListener('click',()=>{if(!askDiscard())return;apply('custom');status('');control('name').focus();});
  get('bm-form').addEventListener('input',e=>{if(['bm-name','bm-ingredients','bm-supplier'].includes(e.target.id))control('seals').checked=false;preview();});
  get('bm-form').addEventListener('submit',e=>{
-  e.preventDefault();const p=values();
+  e.preventDefault();if(selected==='reference')return;const p=values();
   if(!p.name){status('Type an item name first.');control('name').focus();return;}
   if(!storageAvailable){status('Browser storage could not be read. This draft was not saved.');return;}
   const old=selected.startsWith('draft-')?selected:null;
