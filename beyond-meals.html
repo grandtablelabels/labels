@@ -18,15 +18,17 @@
 <label class="f" for="bm-supplier">Supplier statement</label><input id="bm-supplier" maxlength="85" placeholder="Optional" autocomplete="off">
 <label class="f" for="bm-expiration">Expiration date (optional)</label><input id="bm-expiration" type="date">
 <label class="check"><input id="bm-frozen" type="checkbox"> Keep Frozen</label>
-<p class="micro">Use sample values for this preview. Certification marks are not included.</p>
+<label class="check"><input id="bm-seals" type="checkbox" disabled aria-describedby="bm-seals-note"> Show both kosher seals</label>
+<p id="bm-seals-note" class="micro">Available only when you enter the approved product name. Both seals are off on new labels.</p>
 <div class="buttons"><button type="submit">Save on this device</button><button type="button" disabled>Printing disabled</button></div>
 </form><p class="micro">Drafts stay in this browser. They are not shared and do not change Grand Table.</p>
 <p id="bm-status" role="status"></p></section>
 <section class="proof-area" aria-labelledby="preview-title"><div class="proof-head"><h2 id="preview-title">Round label preview</h2><span>PREVIEW ONLY · NOT FOR PRINT</span></div>
-<p class="micro">This layout uses a text heading only. No approved label artwork is loaded.</p>
+<p class="micro">Certification marks are optional and limited to the approved product in this preview.</p>
 <div class="sticker" aria-label="Beyond Meals label artwork">
-<p class="bm-logo">Beyond Meals</p>
+<img class="bm-logo" src="beyond-logo.png" alt="Beyond Meals">
 <p class="bm-name" id="art-name"></p><p class="bm-ingredient-heading" id="art-heading">INGREDIENTS</p><p class="bm-ingredients" id="art-ingredients"></p><p class="bm-size" id="art-size"></p>
+<img class="bm-seals" id="art-seals" src="beyond-reference-seals.png" alt="The two approved kosher certification marks" hidden>
 <p class="bm-supplier" id="art-supplier"></p><p class="bm-storage" id="art-storage"></p></div>
 <p class="micro" id="art-fit" role="status"></p></section></main>
 <p class="print-warning">No Beyond Meals label generated. This preview is not approved for printing.</p></body></html>

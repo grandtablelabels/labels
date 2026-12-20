@@ -1,9 +1,11 @@
 'use strict';
 (() => {
  const get=id=>document.getElementById(id);
- const fields=['name','ingredients','size','supplier','expiration','frozen'];
- const isCheck=f=>f==='frozen';
- const blank={name:'',ingredients:'',size:'',supplier:'',expiration:'',frozen:false};
+ const fields=['name','ingredients','size','supplier','expiration','frozen','seals'];
+ const isCheck=f=>f==='frozen'||f==='seals';
+ const approvedName='pulled beef pastrami rice balls';
+ const sealEligible=name=>name.toLowerCase().trim().replace(/\s+/g,' ')===approvedName;
+ const blank={name:'',ingredients:'',size:'',supplier:'',expiration:'',frozen:false,seals:false};
  const key='beyond-meals-site-preview-drafts-v1';
  let drafts=[], selected='custom', snapshot='', storageAvailable=true;
  try{const raw=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(raw))drafts=raw.filter(x=>x&&typeof x.id==='string'&&x.id.startsWith('draft-')&&typeof x.name==='string'&&x.name.trim());}catch{storageAvailable=false;}
@@ -22,7 +24,11 @@
   return el.scrollHeight<=max||el.hidden;
  }
  function preview(){
+  const eligible=sealEligible(control('name').value);
+  control('seals').disabled=!eligible;
+  if(!eligible)control('seals').checked=false;
   const p=values();
+  get('art-seals').hidden=!p.seals;
   const date=/^\d{4}-\d{2}-\d{2}$/.test(p.expiration)?p.expiration.split('-'):[];
   const storage=[p.frozen?'KEEP FROZEN':'',date.length?'Exp. '+date[1]+'/'+date[2]+'/'+date[0]:''].filter(Boolean).join(' · ');
   const texts={storage,name:p.name||'Item name',ingredients:p.ingredients,size:p.size?'Container size: '+p.size:'',supplier:p.supplier};
@@ -35,13 +41,13 @@
   selected=id; options();
   const row=drafts.find(x=>x.id===id)||blank;
   for(const f of fields){if(isCheck(f))control(f).checked=row[f]===true;else control(f).value=typeof row[f]==='string'?row[f]:'';}
-  snapshot=normalized(values());preview();
+  preview();snapshot=normalized(values());
  }
  const status=(text)=>{get('bm-status').textContent=text};
  const askDiscard=()=>normalized(values())===snapshot||window.confirm('Discard the unsaved changes to this Beyond Meals label?');
  get('bm-presets').addEventListener('change',e=>{const next=e.target.value;if(!askDiscard()){options();return;}apply(next);status('');});
  get('bm-new').addEventListener('click',()=>{if(!askDiscard())return;apply('custom');status('');control('name').focus();});
- get('bm-form').addEventListener('input',preview);
+ get('bm-form').addEventListener('input',e=>{if(['bm-name','bm-ingredients','bm-supplier'].includes(e.target.id))control('seals').checked=false;preview();});
  get('bm-form').addEventListener('submit',e=>{
   e.preventDefault();const p=values();
   if(!p.name){status('Type an item name first.');control('name').focus();return;}
