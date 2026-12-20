@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Grand Table label: Brown Rice</title>
+<title>Grand Table | Label maker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -12,9 +12,6 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
 header.top{background:#1f1f1f;color:#fff;padding:14px 24px;font-weight:700;font-size:20px}
-nav.tabs{display:flex;gap:6px;padding:12px 24px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
-nav.tabs a{padding:9px 16px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;text-decoration:none;color:#444;background:#e9e6df;font-size:15px}
-nav.tabs a.on{background:#fff;color:#000;font-weight:700}
 main{max-width:1000px;margin:0 auto;padding:24px;display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:28px}
 @media (max-width:760px){main{grid-template-columns:1fr}}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
@@ -55,7 +52,7 @@ button.mini.linklike{flex:none;border:0;background:none;color:#666;font-size:13p
 @page{size:3in 3in;margin:0}
 @media print{
   html,body{margin:0;padding:0;width:3in;height:3in;overflow:hidden;background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  header.top,nav.tabs,.controls,.setup,.cap,.no-print{display:none!important}
+  header.top,.controls,.setup,.cap,.no-print{display:none!important}
   main{display:block;padding:0;margin:0;max-width:none}
   .preview-wrap,.preview-box{display:block;margin:0;padding:0;width:3in;height:3in}
   .preview-scale{transform:none!important;border-radius:0;overflow:visible;width:3in;height:3in}
@@ -67,10 +64,9 @@ button.mini.linklike{flex:none;border:0;background:none;color:#666;font-size:13p
 <body>
 <header class="top">Grand Table | Label maker</header>
 <nav class="company-switch" aria-label="Company"><span class="company-caption">Company</span><a href="index.html" aria-current="page">Grand Table</a><a href="beyond-meals.html">Beyond Meals</a></nav>
-<nav class="tabs" id="tabs"></nav>
 <main>
  <section class="card controls">
-  <h2>Brown Rice label, 3 in round</h2>
+  <h2>Grand Table label, 3 in round</h2>
   <label class="f" for="in-preset">Saved labels</label>
   <select id="in-preset"></select>
   <label class="f" for="in-name">Item name</label>
@@ -131,17 +127,6 @@ button.mini.linklike{flex:none;border:0;background:none;color:#666;font-size:13p
   <div class="warn">This page cannot set the printer for you. If a label comes out small or cut off, the driver size or the print window settings do not match. Very small text (the "Made with meat equipment", Expiration and code lines are 3.4 pt) may print poorly on a thermal printer.</div>
  </section>
 </main>
-<script>
-// To add a label: make a new page (copy brown-rice.html), then add one line here.
-const LABELS=[
-  {file:"index.html",name:"Brown Rice"},
-  // {file:"example.html",name:"Another label"},
-];
-(function(){const here=location.pathname.split("/").pop()||"index.html";
- const nav=document.getElementById("tabs"); if(!nav)return;
- nav.innerHTML=LABELS.map(l=>`<a href="${l.file}" class="${here===l.file?"on":""}">${l.name}</a>`).join("");})();
-
-</script>
 <script>
 // Saved labels. To add one, copy a line and change the text. Date and location are chosen on the page.
 const PRESETS=[
