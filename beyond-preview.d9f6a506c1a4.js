@@ -1,0 +1,68 @@
+'use strict';
+(() => {
+ const get=id=>document.getElementById(id);
+ const fields=['name','ingredients','size','supplier','expiration','frozen'];
+ const isCheck=f=>f==='frozen';
+ const blank={name:'',ingredients:'',size:'',supplier:'',expiration:'',frozen:false};
+ const newDesign='fixed-v1';
+ const key='beyond-meals-site-preview-drafts-v1';
+ let drafts=[], selected='reference', snapshot='', storageAvailable=true;
+ try{const raw=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(raw))drafts=raw.filter(x=>x&&typeof x.id==='string'&&x.id.startsWith('draft-')&&typeof x.name==='string'&&x.name.trim());}catch{storageAvailable=false;}
+ const control=f=>get('bm-'+f);
+ const normalized=(x)=>JSON.stringify(fields.map(f=>x[f]));
+ function values(){return Object.fromEntries(fields.map(f=>[f,isCheck(f)?control(f).checked:control(f).value.trim()]));}
+ function options(){
+  const list=get('bm-presets');
+  list.replaceChildren(new Option('Pulled Beef Pastrami Rice Balls','reference'),...drafts.map(x=>new Option(x.name+' (local draft)',x.id)),new Option('Custom (type your own)','custom'));
+  list.value=selected;
+ }
+ function fit(id,limit,min){
+  const el=get('art-'+id);el.style.fontSize='';
+  let px=parseFloat(getComputedStyle(el).fontSize), max=el.closest('.sticker').clientWidth*limit;
+  while(el.scrollHeight>max&&px>min){px=Math.max(px-.5,min);el.style.fontSize=px+'px';}
+  return el.scrollHeight<=max||el.hidden;
+ }
+ function preview(){
+  if(selected==='reference'){get('art-fit').textContent='';return;}
+  const p=values();
+  const fixed=selected==='custom'||drafts.some(d=>d.id===selected&&d.certLayout===newDesign);
+  get('art-seals').hidden=!fixed;
+  const date=/^\d{4}-\d{2}-\d{2}$/.test(p.expiration)?p.expiration.split('-'):[];
+  const storage=[p.frozen?'KEEP FROZEN':'',date.length?'Exp. '+date[1]+'/'+date[2]+'/'+date[0]:''].filter(Boolean).join(' · ');
+  const texts={storage,name:p.name||'Item name',ingredients:p.ingredients,size:p.size?'Container size: '+p.size:'',supplier:p.supplier};
+  for(const [f,text] of Object.entries(texts)){const el=get('art-'+f);el.textContent=text;el.hidden=!text;}
+  get('art-heading').hidden=!p.ingredients;
+  const ok=[fit('name',.168,11),fit('ingredients',.077,8),fit('size',.039,8),fit('supplier',.065,8)].every(Boolean);
+  get('art-fit').textContent=ok?'':'Some text is too long for this layout. Shorten it or adjust the design before release.';
+ }
+ function apply(id){
+  selected=id; options();
+  const reference=id==='reference';
+  get('bm-reference-art').hidden=!reference; get('bm-custom-art').hidden=reference;
+  get('bm-reference-note').hidden=!reference; get('bm-form').hidden=reference;
+  const row=drafts.find(x=>x.id===id)||blank;
+  for(const f of fields){if(isCheck(f))control(f).checked=row[f]===true;else control(f).value=typeof row[f]==='string'?row[f]:'';}
+  preview();snapshot=normalized(values());
+ }
+ const status=(text)=>{get('bm-status').textContent=text};
+ const askDiscard=()=>normalized(values())===snapshot||window.confirm('Discard the unsaved changes to this Beyond Meals label?');
+ get('bm-presets').addEventListener('change',e=>{const next=e.target.value;if(!askDiscard()){options();return;}apply(next);status('');});
+ get('bm-new').addEventListener('click',()=>{if(!askDiscard())return;apply('custom');status('');control('name').focus();});
+ get('bm-form').addEventListener('submit',e=>{
+  e.preventDefault();if(selected==='reference')return;const p=values();
+  if(!p.name){status('Type an item name first.');control('name').focus();return;}
+  if(!storageAvailable){status('Browser storage could not be read. This draft was not saved.');return;}
+  const old=selected.startsWith('draft-')?selected:null;
+  if(drafts.some(x=>x.id!==old&&x.name.toLocaleLowerCase()===p.name.toLocaleLowerCase())){status('Another local draft already uses that name.');return;}
+  const row={...p,id:old||'draft-'+crypto.randomUUID()};
+  if(!old||drafts.find(d=>d.id===old)?.certLayout===newDesign)row.certLayout=newDesign;
+  const next=old?drafts.map(x=>x.id===old?row:x):[...drafts,row];
+  try{localStorage.setItem(key,JSON.stringify(next));}catch{status('Browser storage is unavailable or full. This draft was not saved.');return;}
+  drafts=next;apply(row.id);status('Saved on this device: '+row.name);
+ });
+ get('bm-form').addEventListener('input',preview);
+ get('bm-form').addEventListener('change',preview);
+ window.addEventListener('beforeunload',e=>{if(normalized(values())!==snapshot){e.preventDefault();e.returnValue='';}});
+ new ResizeObserver(preview).observe(document.querySelector('.sticker'));
+ apply('reference');
+})();
