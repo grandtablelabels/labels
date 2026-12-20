@@ -1,0 +1,6 @@
+.company-switch{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 24px;background:#fff;border-bottom:1px solid #cfcac0;font:600 14px/18px Arial,Helvetica,sans-serif;color:#222}
+.company-switch .company-caption{margin-right:5px}
+.company-switch a{color:#292725;padding:7px 12px;border:1px solid #cfcac0;border-radius:8px;text-decoration:none;background:#f6f4f0}
+.company-switch a[aria-current="page"]{background:#222;color:white;border-color:#222}
+.company-switch a:focus-visible{outline:2px solid #2457a4;outline-offset:2px}
+@media print{.company-switch{display:none!important}}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Beyond Meals | Label maker</title>
+<link rel="stylesheet" href="company-switch.css"><link rel="stylesheet" href="beyond-preview.css"><script defer src="beyond-preview.js"></script></head>
+<body><header>Beyond Meals | Label maker</header>
+<nav class="company-switch" aria-label="Company"><span class="company-caption">Company</span><a href="index.html">Grand Table</a><a href="beyond-meals.html" aria-current="page">Beyond Meals</a></nav>
+<main><section class="card" aria-labelledby="editor-title">
+<h1 id="editor-title">Beyond Meals label</h1>
+<label class="f" for="bm-presets">Saved labels</label><select id="bm-presets"></select>
+<div class="buttons"><button id="bm-new" type="button">New label</button></div>
+<form id="bm-form">
+<label class="f" for="bm-name">Item name</label><input id="bm-name" required maxlength="100" autocomplete="off">
+<label class="f" for="bm-ingredients">Ingredients</label><textarea id="bm-ingredients" rows="3" maxlength="300"></textarea>
+<label class="f" for="bm-size">Container size</label><input id="bm-size" maxlength="35" placeholder="Optional" autocomplete="off">
+<p class="micro">This is the container size, not the net contents.</p>
+<label class="f" for="bm-supplier">Supplier statement</label><input id="bm-supplier" maxlength="85" placeholder="Optional" autocomplete="off">
+<label class="f" for="bm-expiration">Expiration date (optional)</label><input id="bm-expiration" type="date">
+<label class="check"><input id="bm-frozen" type="checkbox"> Keep Frozen</label>
+<p class="micro">Use sample values for this preview. Certification marks are not included.</p>
+<div class="buttons"><button type="submit">Save on this device</button><button type="button" disabled>Printing disabled</button></div>
+</form><p class="micro">Drafts stay in this browser. They are not shared and do not change Grand Table.</p>
+<p id="bm-status" role="status"></p></section>
+<section class="proof-area" aria-labelledby="preview-title"><div class="proof-head"><h2 id="preview-title">Round label preview</h2><span>PREVIEW ONLY · NOT FOR PRINT</span></div>
+<p class="micro">This layout uses a text heading only. No approved label artwork is loaded.</p>
+<div class="sticker" aria-label="Beyond Meals label artwork">
+<p class="bm-logo">Beyond Meals</p>
+<p class="bm-name" id="art-name"></p><p class="bm-ingredient-heading" id="art-heading">INGREDIENTS</p><p class="bm-ingredients" id="art-ingredients"></p><p class="bm-size" id="art-size"></p>
+<p class="bm-supplier" id="art-supplier"></p><p class="bm-storage" id="art-storage"></p></div>
+<p class="micro" id="art-fit" role="status"></p></section></main>
+<p class="print-warning">No Beyond Meals label generated. This preview is not approved for printing.</p></body></html>
